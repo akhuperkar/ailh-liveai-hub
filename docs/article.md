@@ -6,19 +6,31 @@
 
 *Concept illustration of an Iceberg lake and an operational database feeding one query hub. Created with ImageGen.*
 
-I started with a question I run into often. If transaction history lives in Iceberg and current account status lives in an operational database, can I answer a question across both before building a pipeline to bring them together?
+I started with a question our customers run into often. If transaction history lives in Iceberg and current account status lives in an operational database, can I answer a question across both before building a pipeline to bring them together?
 
 Then I asked what happens when the same analysis runs every day. Could I make those reads faster and still tell when an answer reflected a new source change? I worked through six experiments, using the same Hub to run queries, check access, and generate SQL from a question in plain language.
+
+## What Live AI Hub brings together
+
+Live AI Hub gives me one place to query data that already has a home. I used it to join transaction history in object storage with current account information in Oracle. [Oracle Live AI Hub overview](https://blogs.oracle.com/autonomous-ai-database/oracle-live-ai-hub-ai-on-live-data-wherever-it-lives)
+
+**Federation connectors.** Data Studio's Link Data can connect to supported databases and cloud storage. In the lab I used SQL to register the Iceberg tables and a database link to read a restricted view in the source Oracle database. [Link Data](https://docs.oracle.com/en/cloud/paas/autonomous-database/data-studio-classic/link-data.html#GUID-991FD616-109B-4571-9F83-D4A9A4BB213E) · [Database links in Data Studio](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/link-to-database.html) · [Cloud storage links](https://docs.oracle.com/en/cloud/paas/autonomous-database/data-studio-classic/link-to-cloud.html)
+
+**Open lakehouse.** Autonomous AI Lakehouse can read Parquet files and Iceberg tables in place. I pinned the benchmark inputs to fixed Iceberg snapshots and used a catalog-backed table to follow new commits in the freshness test. [Oracle Lakehouse guide](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/lake-lakehouse.html) · [Register the benchmark tables](../sql/01-source-setup.sql) · [Register the changing table](../sql/03a-catalog-events.sql)
+
+**Data Lake Accelerator (DLA).** DLA can allocate extra compute to eligible scans of object storage. I would test it on a scan-heavy query and check that the execution used the workers before crediting any improvement. DLA was off for the Lake Cache comparison below. [Oracle DLA guide](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/data-lake-accelerator.html) · [Try the DLA check](../docs/user-guide.md#optional-data-lake-accelerator-check)
+
+**Lake Cache.** Lake Cache stores frequently read external data in the database. I populated the cache before timing queries and checked the actual cache operators in SQL Monitor. Population time and storage are part of the cost of using it. [Oracle Lake Cache guide](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/improve-application-performance-with-lake-cache.html) · [Cache setup SQL](../sql/04-lake-cache.sql)
+
+**AI and Select AI.** The platform supports AI Vector Search for tasks such as finding related documents. This lab uses Select AI to turn a question into SQL over an approved view of the federated data. I reviewed the generated SQL and ran the read with the user's existing access. [Oracle AI Lakehouse overview](https://www.oracle.com/autonomous-database/autonomous-ai-lakehouse/) · [Select AI on federated data](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/select-ai-live-ai-hub.html) · [Try the sample prompts](../examples/select-ai.md)
 
 ## The lab
 
 I used a synthetic transaction dataset with **1.01 billion fact rows in 92 Parquet files**, about **3.24 GB compressed**. An operational Oracle database held a smaller set of current records. I used Oracle Autonomous AI Lakehouse Live AI Hub to query the two sources and built an APEX app to run the tests and show the results.
 
-The same Hub gave me several ways to execute a query. Direct reads reached the source systems at query time. Lake Cache stored external data for reuse. Materialized views stored precomputed answers. Data Lake Accelerator was available as a separate option for offloading eligible external scans. [Oracle Live AI Hub overview](https://blogs.oracle.com/autonomous-ai-database/oracle-live-ai-hub-ai-on-live-data-wherever-it-lives) · [Oracle Lakehouse guide](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/lake-lakehouse.html)
+![Iceberg Object Storage and an operational Oracle database feed Live AI Hub. APEX, ORDS, and Select AI appear in three boxes to the right.](../assets/lab-architecture.png)
 
-![Architecture diagram showing Iceberg Object Storage and an operational Oracle database connected to Live AI Hub, with APEX and a protected REST API as access points](../assets/lab-architecture.png)
-
-*Live AI Hub reads Iceberg and an operational Oracle database. APEX provides a test interface and ORDS serves the protected API.*
+*The lab architecture. Live AI Hub queries Iceberg and operational Oracle. APEX is the test app, ORDS serves the protected API, and Select AI generates SQL inside the Hub.*
 
 ## 1. Could I read both sources directly?
 
@@ -42,7 +54,7 @@ I ran five equivalent analytical queries on the frozen Iceberg dataset and check
 
 Lake Cache improved four queries. The daily-trend query went from **38.37 seconds on Spark to 8.07 seconds**, a **4.75×** speedup. The branch product-ranking query took **40.30 seconds on Spark and 41.79 seconds with Lake Cache**. SQL Monitor confirmed cache activity on all 20 executions in the cache configuration, including that slower query. The cache took about **14 minutes to populate** and reported **2.12 GB** of cached data. That setup time matters when deciding how often a workload has to repeat to justify the cache. [Lake Cache setup and monitoring](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/improve-application-performance-with-lake-cache.html) · [Benchmark method in this repo](../benchmark/methodology.md) · [Per-query results in this repo](../benchmark/results.csv)
 
-I also tested reading prepared materialized views. In a separate **Hub 128-ECPU** run, median reads were **0.76 to 0.84 seconds**, or **43.68× to 55.18×** faster than the recorded Spark medians for those same answers. Those figures time the read of a precomputed result. Building the five views took about **274 seconds** in total. I measured build and refresh work separately. [Materialized-view tests in this repo](../sql/02-materialized-views.sql)
+I also tested reading prepared materialized views. In a separate **Hub 128-ECPU** run, median reads were **0.76 to 0.84 seconds**, or **43.68× to 55.18×** faster than the recorded Spark medians for those same answers. Those figures time the read of a precomputed result. Building the five views took about **274 seconds** in total. I measured build and refresh work separately. [Materialized-view tests in this repo](../sql/08-prepared-result-mvs.sql)
 
 ## 3. Did the same join see new commits?
 
@@ -108,7 +120,7 @@ For each result, I want to be able to answer three questions. Where did it come 
 
 **Companion materials**
 
-[Walkthrough and captions](../media/README.md) · [Repository quickstart](../README.md)
+[Walkthrough and captions](../media/README.md) · [Repository quickstart](../README.md) · [Step-by-step lab guide](user-guide.md) · [Spark benchmark notebook](../notebooks/spark-benchmark.ipynb)
 
 ## References
 

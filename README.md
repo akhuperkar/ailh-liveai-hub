@@ -9,12 +9,12 @@
 
 **Query Iceberg history and current operational records from one place.** This companion lab provides a walkthrough of the six experiments in [What I learned testing live data federation](docs/article.md) using synthetic data.
 
-[Start the lab](docs/user-guide.md) · [Open the Spark notebook](notebooks/spark-benchmark.ipynb) · [Watch the walkthrough](media/README.md) · [Inspect the benchmark](benchmark/methodology.md)
+[Start the lab](docs/user-guide.md) · [Find an exercise by feature](docs/user-guide.md#where-the-hub-features-show-up) · [Open the Spark notebook](notebooks/spark-benchmark.ipynb) · [Watch the walkthrough](media/README.md) · [Inspect the benchmark](benchmark/methodology.md)
 
 | Experiment | What to try |
 |---|---|
 | 1. Source access | Map Iceberg tables and sample a separate Oracle database through a restricted link. |
-| 2. Lake acceleration | Run five shared analytical queries. Time direct reads, Lake Cache, and prepared MV reads. |
+| 2. Lake acceleration | Run five shared analytical queries. Time direct reads, Lake Cache, and prepared MV reads. Try the [optional DLA check](docs/user-guide.md#optional-data-lake-accelerator-check). |
 | 3. Committed changes | Re-run one join after an Iceberg append and an Oracle commit. Refresh a small MV and compare executed plans with rewrite enabled. |
 | 4. Protected API | Submit a fixed portfolio query and retrieve the result by its run ID with the OAuth [request examples](api/portfolio.http). |
 | 5. Governance | Compare country scope, counts, and masked fields using the two [role-specific views](sql/05-governed-views.sql). |
