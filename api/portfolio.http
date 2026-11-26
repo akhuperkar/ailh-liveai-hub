@@ -1,0 +1,36 @@
+# Set base to your protected lab ORDS schema alias and supply credentials at runtime.
+# The example.invalid hostname is reserved for documentation.
+@base = https://your-hub.example.invalid/ords/lab
+@federation = {{base}}/federation/v1
+@token = REPLACE_WITH_EPHEMERAL_ACCESS_TOKEN
+@requestKey = 394f3faf-57c7-4d1f-9ca5-ae983cbb544d
+@runId = REPLACE_WITH_RETURNED_RUN_ID
+
+### Obtain a token for one authorized lab role
+# Read these from your REST client's secret store and keep the response private.
+POST {{base}}/oauth/token
+Authorization: Basic {{clientId}} {{clientSecret}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials
+
+### Submit one registered read-only analysis
+POST {{federation}}/portfolio/runs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "request_key": "{{requestKey}}",
+  "region": "APAC",
+  "category": "Cards",
+  "min_spend": 500
+}
+
+### Poll by the returned run ID
+GET {{federation}}/portfolio/runs/{{runId}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Confirm the same route rejects a request without credentials
+GET {{federation}}/portfolio/runs/{{runId}}
+Accept: application/json

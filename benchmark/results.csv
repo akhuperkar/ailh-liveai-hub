@@ -1,0 +1,6 @@
+query_id,returned_rows,spark_s2_first_s,spark_s2_median_s,hub136_full_cache_first_s,hub136_full_cache_median_s,spark_over_full_cache_x,hub128_prepared_mv_median_s,spark_over_prepared_mv_x
+q01_rolling_customer_spend,9,52.704460,45.196757,20.772201,21.683707,2.084365,0.819144,55.175620
+q02_monthly_region_mix,27,39.652572,39.507906,13.259798,9.063775,4.358880,0.840586,47.000410
+q03_branch_product_ranking,36,37.646346,40.301885,102.389849,41.789378,0.964405,0.829363,48.593782
+q04_customer_concentration,60,34.662450,33.049309,12.633967,8.023343,4.119145,0.756613,43.680596
+q05_daily_trend_change,9,36.225947,38.372412,13.028688,8.073980,4.752602,0.815307,47.064969

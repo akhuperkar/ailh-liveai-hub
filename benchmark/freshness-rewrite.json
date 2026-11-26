@@ -1,0 +1,88 @@
+{
+  "date_utc": "2026-11-23",
+  "federated_checkpoints": [
+    {
+      "phase": "before_source_changes",
+      "elapsed_seconds": 1.952664,
+      "rows": [
+        [
+          1,
+          "STANDARD",
+          2,
+          100
+        ]
+      ]
+    },
+    {
+      "phase": "after_iceberg_commit",
+      "elapsed_seconds": 1.552076,
+      "rows": [
+        [
+          1,
+          "STANDARD",
+          3,
+          150
+        ]
+      ]
+    },
+    {
+      "phase": "after_operational_commit",
+      "elapsed_seconds": 1.413379,
+      "rows": [
+        [
+          1,
+          "PRIORITY",
+          3,
+          150
+        ]
+      ]
+    }
+  ],
+  "mv_before_refresh": [
+    [
+      1,
+      60,
+      0
+    ],
+    [
+      2,
+      40,
+      60
+    ]
+  ],
+  "mv_after_refresh": [
+    [
+      1,
+      60,
+      0
+    ],
+    [
+      2,
+      90,
+      60
+    ]
+  ],
+  "complete_refresh_seconds": 2.286828,
+  "rewrite_off": {
+    "seconds": 4.049016,
+    "operation": "EXTERNAL TABLE ACCESS"
+  },
+  "rewrite_on": {
+    "seconds": 0.439685,
+    "operation": "MAT_VIEW ACCESS"
+  },
+  "paired_same_oracle_sql": true,
+  "returned_rows": [
+    [
+      1,
+      60,
+      0
+    ],
+    [
+      2,
+      90,
+      60
+    ]
+  ],
+  "result_parity_verified": true
+}
