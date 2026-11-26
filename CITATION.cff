@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this lab or its benchmark figures, please cite this repository and the relevant benchmark cohort."
+type: software
+title: "Live AI Hub federation lab"
+authors:
+  - given-names: Abhijit
+    family-names: Khuperkar
+version: 0.1.0
+url: https://github.com/akhuperkar/ailh-liveai-hub
+repository-code: https://github.com/akhuperkar/ailh-liveai-hub
+license: MIT
+keywords:
+  - data federation
+  - Apache Iceberg
+  - Apache Spark
+  - Oracle Autonomous AI Lakehouse
+  - Lake Cache

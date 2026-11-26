@@ -1,0 +1,94 @@
+1
+00:00:00,400 --> 00:00:05,136
+Can one query connect Iceberg history and
+the latest operational record? I
+
+2
+00:00:05,136 --> 00:00:09,477
+tested six ways to get an answer with Live
+AI Hub.
+
+3
+00:00:10,227 --> 00:00:14,402
+First, I sampled Iceberg through an
+external table and Oracle through
+
+4
+00:00:14,402 --> 00:00:18,577
+a read-only database link. The two sources
+stayed where they were.
+
+5
+00:00:19,327 --> 00:00:24,593
+I ran five queries on a frozen 1.01
+billion-row fact dataset. Four were faster
+
+6
+00:00:24,593 --> 00:00:29,859
+with Lake Cache. The daily trend query
+went from 38 seconds to about eight.
+
+7
+00:00:30,609 --> 00:00:35,141
+The same federated query saw an Iceberg
+append, taking the total from
+
+8
+00:00:35,141 --> 00:00:40,050
+100 to 150. After the Oracle commit it
+also returned the new segment.
+
+9
+00:00:40,800 --> 00:00:44,557
+In a smaller test, complete refresh
+changed day two from
+
+10
+00:00:44,557 --> 00:00:47,938
+40 to 90. The same Oracle query returned
+matching
+
+11
+00:00:47,938 --> 00:00:51,695
+results in 0.44 seconds with rewrite, down
+from 4.05 seconds.
+
+12
+00:00:52,445 --> 00:00:56,620
+An OAuth protected request submits the
+fixed portfolio query with filters.
+
+13
+00:00:56,620 --> 00:01:00,795
+A second request retrieves status and
+results using the run ID.
+
+14
+00:01:01,545 --> 00:01:05,571
+The Analyst saw 2,500 US customers. The
+Manager saw 10,000
+
+15
+00:01:05,571 --> 00:01:09,195
+across four countries. Both identities
+received masked customer fields.
+
+16
+00:01:09,945 --> 00:01:14,651
+I asked for customer counts by country.
+Select AI generated a statement
+
+17
+00:01:14,651 --> 00:01:19,750
+for review. The query ran under the same
+governed access as ordinary SQL.
+
+18
+00:01:20,500 --> 00:01:25,038
+The companion lab includes the notebook,
+SQL, and timing evidence. Test how
+
+19
+00:01:25,038 --> 00:01:29,577
+your workload behaves and measure the
+preparation as well as the query.

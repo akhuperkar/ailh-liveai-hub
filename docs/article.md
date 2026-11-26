@@ -1,0 +1,117 @@
+# What I learned testing live data federation with Oracle Autonomous AI Lakehouse Live AI Hub
+
+*Six hands-on experiments with Iceberg, an operational database, secure APIs, and natural-language SQL.*
+
+![Editorial illustration of two independent data sources connected to one query hub](../assets/cover.png)
+
+*Concept illustration of an Iceberg lake and an operational database feeding one query hub. Created with ImageGen.*
+
+I started with a question I run into often. If transaction history lives in Iceberg and current account status lives in an operational database, can I answer a question across both before building a pipeline to bring them together?
+
+Then I asked what happens when the same analysis runs every day. Could I make those reads faster and still tell when an answer reflected a new source change? I worked through six experiments, using the same Hub to run queries, check access, and generate SQL from a question in plain language.
+
+## The lab
+
+I used a synthetic transaction dataset with **1.01 billion fact rows in 92 Parquet files**, about **3.24 GB compressed**. An operational Oracle database held a smaller set of current records. I used Oracle Autonomous AI Lakehouse Live AI Hub to query the two sources and built an APEX app to run the tests and show the results.
+
+The same Hub gave me several ways to execute a query. Direct reads reached the source systems at query time. Lake Cache stored external data for reuse. Materialized views stored precomputed answers. Data Lake Accelerator was available as a separate option for offloading eligible external scans. [Oracle Live AI Hub overview](https://blogs.oracle.com/autonomous-ai-database/oracle-live-ai-hub-ai-on-live-data-wherever-it-lives) · [Oracle Lakehouse guide](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/lake-lakehouse.html)
+
+![Architecture diagram showing Iceberg Object Storage and an operational Oracle database connected to Live AI Hub, with APEX and a protected REST API as access points](../assets/lab-architecture.png)
+
+*Live AI Hub reads Iceberg and an operational Oracle database. APEX provides a test interface and ORDS serves the protected API.*
+
+## 1. Could I read both sources directly?
+
+I mapped the Iceberg table as an external table and exposed a read-only operational view through a database link. I ran a small sample against each from the Hub. APEX returned ten rows from each source and recorded the reads. This gave me a quick way to check connectivity and access before moving on to joins and larger queries.
+
+```sql
+SELECT event_id, account_id, amount
+FROM iceberg_events
+FETCH FIRST 10 ROWS ONLY;
+```
+
+The snippets use generic names. [Oracle guide to Iceberg tables](https://docs.oracle.com/en/database/oracle/oracle-database/26/lkhse/Iceberg-Tables.html) · [Source setup SQL in this repo](../sql/01-source-setup.sql)
+
+## 2. Did Lake Cache speed up the same queries?
+
+I ran five equivalent analytical queries on the frozen Iceberg dataset and checked that Spark and Oracle returned matching results. Spark S2 was configured with **34 OCPUs including its driver**. The Lakehouse Hub was configured with **136 ECPUs**, MEDIUM concurrency set to one, and DLA off. I recorded the first execution separately and compared the median of the next three executions per query. I used a Spark baseline from 14 November 2026 and a Lake Cache run from 18 November 2026.
+
+![Grouped bar chart of Spark and Lake Cache median runtimes for five queries. Lake Cache was faster for queries 1, 2, 4 and 5. Query 3 was slightly slower.](../assets/lake-cache-benchmark.png)
+
+*Median elapsed time across three repeats per query on the same Iceberg snapshot. Cache population was measured separately.*
+
+Lake Cache improved four queries. The daily-trend query went from **38.37 seconds on Spark to 8.07 seconds**, a **4.75×** speedup. The branch product-ranking query took **40.30 seconds on Spark and 41.79 seconds with Lake Cache**. SQL Monitor confirmed cache activity on all 20 executions in the cache configuration, including that slower query. The cache took about **14 minutes to populate** and reported **2.12 GB** of cached data. That setup time matters when deciding how often a workload has to repeat to justify the cache. [Lake Cache setup and monitoring](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/improve-application-performance-with-lake-cache.html) · [Benchmark method in this repo](../benchmark/methodology.md) · [Per-query results in this repo](../benchmark/results.csv)
+
+I also tested reading prepared materialized views. In a separate **Hub 128-ECPU** run, median reads were **0.76 to 0.84 seconds**, or **43.68× to 55.18×** faster than the recorded Spark medians for those same answers. Those figures time the read of a precomputed result. Building the five views took about **274 seconds** in total. I measured build and refresh work separately. [Materialized-view tests in this repo](../sql/02-materialized-views.sql)
+
+## 3. Did the same join see new commits?
+
+I used a smaller fixture to make changes easy to trace. One query joined Iceberg events to the current account segment in Oracle.
+
+```sql
+SELECT s.segment, COUNT(*) AS events, SUM(e.amount) AS amount
+FROM iceberg_events e
+JOIN account_segments@ops_link s ON s.account_id = e.account_id
+WHERE e.account_id = :account_id
+GROUP BY s.segment;
+```
+
+I appended one event to Iceberg and committed it. The same query moved from **two events totaling 100** to **three totaling 150**. Then I updated the segment in Oracle and committed it. The total stayed at **150**, and the segment changed from **Standard to Priority**. The two updates came through on subsequent executions of the direct federated query. [Apache Iceberg on atomic commits and snapshots](https://iceberg.apache.org/docs/latest/reliability/) · [Freshness checks in this repo](../sql/03-federated-freshness.sql)
+
+![APEX capture showing the original result after two events, the new total after the Iceberg append, and the changed segment after the Oracle commit](../assets/federated-freshness.png)
+
+*The Iceberg append increased the total from 100 to 150. The Oracle commit changed the segment to PRIORITY.*
+
+I tested refresh and query rewrite in the same small lab. A day-two total stayed at **40** in the materialized view until a **2.29-second complete refresh** updated it to **90**. I then registered a validated text-match equivalence and compared the same Oracle SQL with rewrite disabled and enabled under `TRUSTED`. The executed plan switched from an Iceberg scan at **4.05 seconds** to a materialized-view scan at **0.44 seconds**. Both executions returned identical rows, a **9.21×** difference in query time for that pair. [Oracle materialized-view refresh](https://docs.oracle.com/en/database/oracle/oracle-database/26/arpls/DBMS_MVIEW.html) · [Oracle rewrite equivalence](https://docs.oracle.com/en/database/oracle/oracle-database/26/arpls/DBMS_ADVANCED_REWRITE.html)
+
+## 4. Could an application call the analysis securely?
+
+I exposed a fixed, parameterized query through OAuth-protected Oracle REST Data Services (ORDS). The first request submitted the job and returned an ID. The second retrieved its status and results. In the app, I could see the state change and then inspect the returned group. The request carried filters such as region and product category. The server held the OAuth credentials and chose the query.
+
+```http
+POST /portfolio/runs
+GET  /portfolio/runs/{run-id}
+```
+
+[ORDS OAuth guide](https://docs.oracle.com/en/database/oracle/oracle-rest-data-services/26.2/orddg/developing-REST-applications.html) · [Request and response examples in this repo](../api/portfolio.http)
+
+## 5. Did the result change with the role?
+
+I ran the same request as an Analyst and as a Manager. The Analyst saw **2,500 US-only rows**. The Manager saw **10,000 rows across four countries**. The governed views masked email and card fields for both roles. I also checked that the direct database role could not query the raw customer view. Seeing the two results side by side made the data policy easy to check. [Governed view examples in this repo](../sql/05-governed-views.sql)
+
+## 6. Could I ask a question in plain language?
+
+I entered “How many customers are in each country?” Select AI generated SQL against an approved view that joins operational records to the lake dimension. The app displayed the SQL for review and ran an allowed read-only statement under the user's access scope. The Manager result below contains four country totals of 2,500 each. The same access rules govern the natural-language path and the direct SQL path. [Oracle Select AI guide](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/select-ai-about.html) · [Prompt and generated SQL examples in this repo](../examples/select-ai.md)
+
+![APEX capture of a governed query result with four country totals of 2,500 customers each](../assets/governed-ai-result.png)
+
+*The reviewed Select AI statement returned four country totals under the Manager role, with 2,500 synthetic customers in each.*
+
+## How I would size the next workload
+
+I would start by measuring direct reads with realistic filters and concurrent users. Query plans tell me what gets scanned, where time goes, and whether adding compute addresses the slow part. For repeated queries, I would measure how much data the cache needs and how long it takes to refresh. For a large external scan, I would test **32, 64, and 128 DLA ECPUs** in steps, hold the query and Hub size steady, and check runtime worker evidence as well as elapsed time. [Oracle MEDIUM service concurrency](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/service--concurrency-limit-change.html) · [Oracle Data Lake Accelerator](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/data-lake-accelerator.html)
+
+> **Sample sizing questionnaire**
+>
+> 1. What p95 latency and throughput must the workload meet at peak?
+> 2. How many queries run concurrently across dashboards, APIs, and AI-assisted requests?
+> 3. How many bytes do typical and heavy queries read after applying filters and pruning?
+> 4. Which tables, partitions, or query answers are reused, and how often?
+> 5. How fresh must those answers be, and what refresh window is acceptable?
+> 6. What is the budget per workload, including compute, cache storage, and refresh work?
+
+I would use those answers to test one lever at a time. I would size **Hub compute** for the joins, aggregations, and concurrency it actually handles. I would size **Lake Cache** for the frequently read data and the cost of maintaining it. I would increase **DLA** where scan time dominates, then compare latency and cost per completed workload. I would consider an **MV** for stable questions with a refresh schedule that fits the business.
+
+## What I took away
+
+For each result, I want to be able to answer three questions. Where did it come from? How current was it? What work did I do before I started the timer? I would carry those questions into the next test and put the answers beside the chart. They help me decide where to spend compute and where to spend time on preparation.
+
+**Companion materials**
+
+[Walkthrough and captions](../media/README.md) · [Repository quickstart](../README.md)
+
+## References
+
+- [Oracle Autonomous AI Lakehouse documentation](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/lake-lakehouse.html)
+- [Apache Iceberg table specification](https://iceberg.apache.org/spec/)
+- [Oracle AI Data Gateway for Select AI](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/select-ai-dblinks.html)

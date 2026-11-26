@@ -1,0 +1,61 @@
+{
+  "recorded_fact_population": 1010000000,
+  "recorded_fact_file_count": 92,
+  "fact_compressed_data_bytes": 3236563306,
+  "date_start": "2026-08-01",
+  "date_end_exclusive": "2026-11-01",
+  "spark": {
+    "date_utc": "2026-11-14",
+    "build": "3.5.0-dataflow-3-5-2-12-df.1.0.106",
+    "worker_ocpus": 32,
+    "driver_ocpus": 2,
+    "total_ocpus": 34,
+    "memory_gb": 544,
+    "executor_slots": 64,
+    "settings": {
+      "spark.executor.instances": "4",
+      "spark.executor.cores": "16",
+      "spark.executor.memory": "107505m",
+      "spark.executor.memoryOverhead": null,
+      "spark.task.cpus": null,
+      "spark.default.parallelism": null,
+      "spark.dynamicAllocation.enabled": null,
+      "spark.dynamicAllocation.minExecutors": null,
+      "spark.dynamicAllocation.maxExecutors": null,
+      "spark.sql.shuffle.partitions": "200",
+      "spark.sql.adaptive.enabled": "true",
+      "spark.sql.adaptive.coalescePartitions.enabled": "true",
+      "spark.sql.adaptive.coalescePartitions.parallelismFirst": "true",
+      "spark.sql.adaptive.advisoryPartitionSizeInBytes": "67108864",
+      "spark.sql.autoBroadcastJoinThreshold": "10485760b",
+      "spark.sql.cbo.enabled": "false",
+      "spark.sql.parquet.enableVectorizedReader": "true"
+    }
+  },
+  "full_cache": {
+    "date_utc": "2026-11-18",
+    "hub_ecpus": 136,
+    "dla_ecpus": 0,
+    "medium_concurrency": 1,
+    "population_and_validation_seconds": 838.57246,
+    "populated_cache_bytes": 2122383363,
+    "native_xml_fact_cache_positive_executions": 20,
+    "collector_initial_selected_counter_coverage": 15,
+    "result_parity_verified": true
+  },
+  "prepared_mv": {
+    "date_utc": "2026-11-17",
+    "hub_ecpus": 128,
+    "dla_ecpus": 0,
+    "per_query_reads": 3,
+    "build_seconds_by_query": {
+      "q01_rolling_customer_spend": 153.660892,
+      "q02_monthly_region_mix": 31.913122,
+      "q03_branch_product_ranking": 26.021998,
+      "q04_customer_concentration": 37.84225,
+      "q05_daily_trend_change": 24.200435
+    },
+    "total_build_seconds": 273.638697,
+    "total_complete_refresh_seconds": 124.43592
+  }
+}
