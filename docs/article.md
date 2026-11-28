@@ -46,7 +46,7 @@ The snippets use generic names. [Oracle guide to Iceberg tables](https://docs.or
 
 ## 2. Did Lake Cache speed up the same queries?
 
-I ran five equivalent analytical queries on the frozen Iceberg dataset and checked that Spark and Oracle returned matching results. Spark S2 was configured with **34 OCPUs including its driver**. The Lakehouse Hub was configured with **136 ECPUs**, MEDIUM concurrency set to one, and DLA off. I recorded the first execution separately and compared the median of the next three executions per query. I used a Spark baseline from 14 November 2026 and a Lake Cache run from 18 November 2026.
+I ran five equivalent analytical queries on the frozen Iceberg dataset and checked that Oracle returned the same results as the **Spark baseline (S2 cluster, 34 OCPUs including the driver)**. The Lakehouse Hub was configured with **136 ECPUs**, MEDIUM concurrency set to one, and DLA off. I recorded the first execution separately and compared the median of the next three executions per query. I used a Spark baseline from 14 November 2026 and a Lake Cache run from 18 November 2026.
 
 ![Grouped bar chart of Spark and Lake Cache median runtimes for five queries. Lake Cache was faster for queries 1, 2, 4 and 5. Query 3 was slightly slower.](../assets/lake-cache-benchmark.png)
 

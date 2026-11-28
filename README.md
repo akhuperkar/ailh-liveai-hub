@@ -22,7 +22,7 @@
 
 ## What the recorded test showed
 
-Four of five queries ran faster on Hub136 with a populated Lake Cache against the dated Spark S2 baseline. The daily trend query went from **38.37 s to 8.07 s**, a **4.75×** ratio. Q03 took **40.30 s on Spark and 41.79 s with Lake Cache**. The frozen dataset held **1.01 billion synthetic fact rows**.
+Four of five queries ran faster on Hub136 with a populated Lake Cache than on the recorded **Spark baseline (S2 cluster, 34 OCPUs including the driver)**. The daily trend query went from **38.37 s to 8.07 s**, a **4.75×** ratio. Q03 took **40.30 s on Spark and 41.79 s with Lake Cache**. The frozen dataset held **1.01 billion synthetic fact rows**.
 
 [Per-query results](benchmark/results.csv) · [Observations](benchmark/observations.csv) · [Sanitized cache operator evidence](benchmark/native-cache-operators.csv)
 
