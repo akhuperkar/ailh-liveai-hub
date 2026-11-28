@@ -12,9 +12,9 @@ Then I asked what happens when the same analysis runs every day. Could I make th
 
 ## What Live AI Hub brings together
 
-Live AI Hub gives me one place to query data that already has a home. I used it to join transaction history in object storage with current account information in Oracle. [Oracle Live AI Hub overview](https://blogs.oracle.com/autonomous-ai-database/oracle-live-ai-hub-ai-on-live-data-wherever-it-lives)
+Oracle Autonomous AI Lakehouse provides Live AI Hub to drive immediate and impactful outcomes. Live AI Hub gives me one place to query data from connected systems into a single analysis without needing to consolidate it. I used it to join transaction history in object storage with current account information in Oracle. [Oracle AI Lakehouse overview](https://www.oracle.com/autonomous-database/autonomous-ai-lakehouse/) · [Oracle Live AI Hub overview](https://blogs.oracle.com/autonomous-ai-database/oracle-live-ai-hub-ai-on-live-data-wherever-it-lives)
 
-**Federation connectors.** Data Studio's Link Data can connect to supported databases and cloud storage. In the lab I used SQL to register the Iceberg tables and a database link to read a restricted view in the source Oracle database. [Link Data](https://docs.oracle.com/en/cloud/paas/autonomous-database/data-studio-classic/link-data.html#GUID-991FD616-109B-4571-9F83-D4A9A4BB213E) · [Database links in Data Studio](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/link-to-database.html) · [Cloud storage links](https://docs.oracle.com/en/cloud/paas/autonomous-database/data-studio-classic/link-to-cloud.html)
+**Federation connectors.** With Live AI Hub, you can link to data in remote databases, in cloud storage, in external catalogs or in connected file systems or the local file system. You can also use Database Links to access objects on another database. In the lab I used SQL to register the Iceberg tables and a database link to read a restricted view in the source Oracle database. [Link Data](https://docs.oracle.com/en/cloud/paas/autonomous-database/data-studio-classic/link-data.html#GUID-991FD616-109B-4571-9F83-D4A9A4BB213E) · [Oracle managed database links](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/database-links-other-databases-oracle-managed.html) · [Query external data from cloud storage](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/query-external-data.html) · [Managed catalog federation](https://docs.oracle.com/en/cloud/paas/autonomous-database/data-studio-classic/catalog-manage.html)
 
 **Open lakehouse.** Autonomous AI Lakehouse can read Parquet files and Iceberg tables in place. I pinned the benchmark inputs to fixed Iceberg snapshots and used a catalog-backed table to follow new commits in the freshness test. [Oracle Lakehouse guide](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/lake-lakehouse.html) · [Register the benchmark tables](../sql/01-source-setup.sql) · [Register the changing table](../sql/03a-catalog-events.sql)
 
@@ -22,7 +22,7 @@ Live AI Hub gives me one place to query data that already has a home. I used it 
 
 **Lake Cache.** Lake Cache stores frequently read external data in the database. I populated the cache before timing queries and checked the actual cache operators in SQL Monitor. Population time and storage are part of the cost of using it. [Oracle Lake Cache guide](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/improve-application-performance-with-lake-cache.html) · [Cache setup SQL](../sql/04-lake-cache.sql)
 
-**AI and Select AI.** The platform supports AI Vector Search for tasks such as finding related documents. This lab uses Select AI to turn a question into SQL over an approved view of the federated data. I reviewed the generated SQL and ran the read with the user's existing access. [Oracle AI Lakehouse overview](https://www.oracle.com/autonomous-database/autonomous-ai-lakehouse/) · [Select AI on federated data](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/select-ai-live-ai-hub.html) · [Try the sample prompts](../examples/select-ai.md)
+**AI and Select AI.** The platform supports AI Vector Search for tasks such as finding related documents. This lab uses Select AI to turn a question into SQL over an approved view of the federated data. I reviewed the generated SQL and ran the read with the user's existing access. [Select AI on federated data](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/select-ai-live-ai-hub.html) · [Try the sample prompts](../examples/select-ai.md)
 
 ## The lab
 
@@ -48,9 +48,9 @@ The snippets use generic names. [Oracle guide to Iceberg tables](https://docs.or
 
 I ran five equivalent analytical queries on the frozen Iceberg dataset and checked that Oracle returned the same results as the **Spark baseline (S2 cluster, 34 OCPUs including the driver)**. The Lakehouse Hub was configured with **136 ECPUs**, MEDIUM concurrency set to one, and DLA off. I recorded the first execution separately and compared the median of the next three executions per query. I used a Spark baseline from 14 November 2026 and a Lake Cache run from 18 November 2026.
 
-![Grouped bar chart of Spark and Lake Cache median runtimes for five queries. Lake Cache was faster for queries 1, 2, 4 and 5. Query 3 was slightly slower.](../assets/lake-cache-benchmark.png)
+![Median seconds for Spark and Lake Cache, respectively. Q01 45.20 and 21.68, Q02 39.51 and 9.06, Q03 40.30 and 41.79, Q04 33.05 and 8.02, Q05 38.37 and 8.07. Lake Cache was faster in four of five queries.](../assets/lake-cache-benchmark.png)
 
-*Median elapsed time across three repeats per query on the same Iceberg snapshot. Cache population was measured separately.*
+*Median elapsed time from three repeats per query on the same Iceberg snapshot. Cache population was timed separately.*
 
 Lake Cache improved four queries. The daily-trend query went from **38.37 seconds on Spark to 8.07 seconds**, a **4.75×** speedup. The branch product-ranking query took **40.30 seconds on Spark and 41.79 seconds with Lake Cache**. SQL Monitor confirmed cache activity on all 20 executions in the cache configuration, including that slower query. The cache took about **14 minutes to populate** and reported **2.12 GB** of cached data. That setup time matters when deciding how often a workload has to repeat to justify the cache. [Lake Cache setup and monitoring](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/improve-application-performance-with-lake-cache.html) · [Benchmark method in this repo](../benchmark/methodology.md) · [Per-query results in this repo](../benchmark/results.csv)
 
@@ -70,11 +70,15 @@ GROUP BY s.segment;
 
 I appended one event to Iceberg and committed it. The same query moved from **two events totaling 100** to **three totaling 150**. Then I updated the segment in Oracle and committed it. The total stayed at **150**, and the segment changed from **Standard to Priority**. The two updates came through on subsequent executions of the direct federated query. [Apache Iceberg on atomic commits and snapshots](https://iceberg.apache.org/docs/latest/reliability/) · [Freshness checks in this repo](../sql/03-federated-freshness.sql)
 
-![APEX capture showing the original result after two events, the new total after the Iceberg append, and the changed segment after the Oracle commit](../assets/federated-freshness.png)
+![Before the changes, two events totaled 100 and the segment was Standard. After the Iceberg append, three events totaled 150 and the segment stayed Standard. After the Oracle commit, the total stayed 150 and the segment changed to Priority.](../assets/federated-freshness.png)
 
-*The Iceberg append increased the total from 100 to 150. The Oracle commit changed the segment to PRIORITY.*
+*The same federated query returned updated values after each source commit.*
 
 I tested refresh and query rewrite in the same small lab. A day-two total stayed at **40** in the materialized view until a **2.29-second complete refresh** updated it to **90**. I then registered a validated text-match equivalence and compared the same Oracle SQL with rewrite disabled and enabled under `TRUSTED`. The executed plan switched from an Iceberg scan at **4.05 seconds** to a materialized-view scan at **0.44 seconds**. Both executions returned identical rows, a **9.21×** difference in query time for that pair. [Oracle materialized-view refresh](https://docs.oracle.com/en/database/oracle/oracle-database/26/arpls/DBMS_MVIEW.html) · [Oracle rewrite equivalence](https://docs.oracle.com/en/database/oracle/oracle-database/26/arpls/DBMS_ADVANCED_REWRITE.html)
+
+![Two panels. A 2.29-second refresh updated the stored total from 40 to 90. The same SQL took 4.05 seconds scanning Iceberg and 0.44 seconds scanning the materialized view after rewrite, with matching rows and a measured 9.21× speedup.](../assets/mv-refresh-and-rewrite.png)
+
+*Refresh updated the stored result. With rewrite enabled, the same SQL read the materialized view and returned matching rows.*
 
 ## 4. Could an application call the analysis securely?
 
@@ -87,9 +91,17 @@ GET  /portfolio/runs/{run-id}
 
 [ORDS OAuth guide](https://docs.oracle.com/en/database/oracle/oracle-rest-data-services/26.2/orddg/developing-REST-applications.html) · [Request and response examples in this repo](../api/portfolio.http)
 
+![APEX results show a succeeded protected API run with its run ID and one returned group for the APAC region, Cards category, and HIGH customer tier.](../assets/protected-api-run.png)
+
+*A completed APEX run of the protected ORDS endpoint. The run ID ties the status to the returned APAC Cards group.*
+
 ## 5. Did the result change with the role?
 
 I ran the same request as an Analyst and as a Manager. The Analyst saw **2,500 US-only rows**. The Manager saw **10,000 rows across four countries**. The governed views masked email and card fields for both roles. I also checked that the direct database role could not query the raw customer view. Seeing the two results side by side made the data policy easy to check. [Governed view examples in this repo](../sql/05-governed-views.sql)
+
+![Paired APEX results. The Analyst sample contains only US rows, and the Manager sample includes US, India, Singapore and the UK. Email and card fields are masked in both samples.](../assets/analyst-and-manager-results.png)
+
+*The Analyst could see 2,500 US customers. The Manager could see 10,000 customers across four countries. The samples show masking for both roles.*
 
 ## 6. Could I ask a question in plain language?
 
@@ -97,7 +109,7 @@ I entered “How many customers are in each country?” Select AI generated SQL 
 
 ![APEX capture of a governed query result with four country totals of 2,500 customers each](../assets/governed-ai-result.png)
 
-*The reviewed Select AI statement returned four country totals under the Manager role, with 2,500 synthetic customers in each.*
+*The reviewed Select AI query returned four country totals under the Manager role. Each total covers 2,500 synthetic customers.*
 
 ## How I would size the next workload
 
